@@ -1,32 +1,27 @@
-from db.schema import initialize_database
-from services.gambler_profile_service import create_gambler
-from services.session_service import create_session
+from db.connection import get_connection
+from repository import Repository
+import ui
 
-def run():
-    from db.connection import get_connection
 
-    conn = get_connection()
-    cursor = conn.cursor()
+def main():
+    conn = None
+    try:
+        conn = get_connection()
+        print("DB connected")
 
-    cursor.execute("SELECT DATABASE()")
-    print("APP DB:", cursor.fetchone())
+        repo = Repository(conn)   # ✅ FIX HERE
+        repo.init_tables()
 
-    cursor.execute("SHOW TABLES")
-    print("TABLES:", cursor.fetchall())
-    initialize_database()
+        ui.start(repo)            # ✅ pass repo forward
 
-    print("\n--- Create Gambler ---")
-    username = input("Enter username: ")
-    stake = float(input("Enter starting stake: "))
-    highest_threshold=float(input("enter the highest bet the user can make: "))
-    lowest_threshold=float(input("enter the lowest bet the user can make: "))
+    except Exception as e:
+        print("Error:", e)
 
-    gambler_id = create_gambler(username, stake)
-    print(f"Gambler created with ID: {gambler_id}")
+    finally:
+        if conn:
+            conn.close()
+            print("DB closed")
 
-    print("\n--- Create Session ---")
-    create_session(gambler_id)
-    print("Session created successfully")
 
 if __name__ == "__main__":
-    run()
+    main()
